@@ -1,0 +1,14 @@
+
+.git
+.github
+.venv
+__pycache__
+.pytest_cache
+.env
+*.pyc
+tests/
+evaluation/
+questions.json
+README.md
+documents/
+Guide.md
