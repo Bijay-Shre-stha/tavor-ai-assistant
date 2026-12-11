@@ -1,0 +1,2 @@
+# Reference data: never convert line endings (keeps files byte-identical)
+documents/** -text

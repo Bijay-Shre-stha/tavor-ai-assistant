@@ -6,9 +6,10 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-storage/faiss.index
-storage/chunks.json
+storage/*
+!storage/.gitkeep
 questions.json
 
-documents/
 Guide.md
+
+dev/memory/
