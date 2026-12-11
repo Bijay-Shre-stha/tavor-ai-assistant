@@ -5,7 +5,7 @@ import httpx
 from pydantic import BaseModel
 
 from app.core.config import settings
-from app.core.prompts import SYSTEM_PROMPT, user_prompt
+from app.core.prompts import SYSTEM_PROMPT, VERIFY_PROMPT, user_prompt, verify_prompt
 from app.ingestion.chunker import Chunk
 from app.ingestion.loader import HEBREW_WORD, LATIN_WORD, detect_language
 from app.retrieval.vector_store import VectorStore
@@ -32,17 +32,39 @@ class LLMReply(BaseModel):
     answerable: bool
 
 
+class Verdict(BaseModel):
+    # The model writes both sides before it judges: same ordering trick as LLMReply. Naming only the
+    # passage was not enough (p11 "30 ₪ per day" was still judged to answer "how much to buy").
+    question_asks: str
+    passage_is_about: str
+    supported: bool
+
+
 def ask_ollama(question: str, language: str, passages: list[tuple[str, str]]) -> LLMReply:
+    return _chat(SYSTEM_PROMPT, user_prompt(question, language, passages), LLMReply)
+
+
+def verify_evidence(question: str, passages: list[tuple[str, str]]) -> bool:
+    """Second, narrow call: do the cited passages answer this exact question?
+
+    The answer call does several jobs at once and a 4B model skips the relevance judgement once it
+    has a matching item and figure (p11: a rental price given for "how much to buy"). A separate
+    yes/no question about only the cited passages is a smaller task it gets right more often.
+    """
+    return _chat(VERIFY_PROMPT, verify_prompt(question, passages), Verdict).supported
+
+
+def _chat(system: str, user: str, schema: type[BaseModel]):
     try:
         response = httpx.post(
             f"{settings.ollama_host}/api/chat",
             json={
                 "model": settings.ollama_model,
                 "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": user_prompt(question, language, passages)},
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
                 ],
-                "format": LLMReply.model_json_schema(),  # Ollama constrains the output to this schema
+                "format": schema.model_json_schema(),  # Ollama constrains the output to this schema
                 "stream": False,
                 "think": False,  # Qwen3 would otherwise reason at length first: slow on CPU, no gain here
                 "options": {"temperature": 0},
@@ -55,7 +77,7 @@ def ask_ollama(question: str, language: str, passages: list[tuple[str, str]]) ->
         # e.g. 404 "model not found": run `ollama pull <model>`
         raise LLMUnavailable(f"Ollama error {response.status_code}: {response.text[:300]}")
     try:
-        return LLMReply.model_validate_json(response.json()["message"]["content"])
+        return schema.model_validate_json(response.json()["message"]["content"])
     except (KeyError, ValueError) as e:  # ValueError covers JSON and pydantic validation errors
         raise LLMUnavailable(f"Ollama returned an invalid reply ({e})") from e
 
@@ -85,9 +107,10 @@ def _plain(text: str) -> str:
 
 
 class QAService:
-    def __init__(self, store: VectorStore, llm=ask_ollama):
+    def __init__(self, store: VectorStore, llm=ask_ollama, verify=verify_evidence):
         self.store = store
         self.llm = llm
+        self.verify = verify
 
     def ask(self, question: str) -> AskResponse:
         language = detect_language(question)
@@ -111,6 +134,9 @@ class QAService:
             # failure, not "not in the documents", so it is a 503 rather than an abstention.
             raise LLMUnavailable(f"Model answered in the wrong language (expected {LANGUAGE_NAME[language]})")
         if not numbers_are_grounded(reply.answer, chunks):
+            return self._abstain(language)
+        # Last, because it costs a second LLM call: only answers that passed every cheap check pay it.
+        if not self.verify(question, [(c.document, c.text) for c in chunks]):
             return self._abstain(language)
 
         return AskResponse(

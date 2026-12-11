@@ -15,7 +15,8 @@ unanswerable). Stack: Docker on a CPU-only laptop, `intfloat/multilingual-e5-sma
 | 5 | qwen3:4b | language check treats bare figures as neutral | 16/18 ¹ | ~33 s |
 | 6 | qwen3:4b | JSON order answer→used→answerable; uncited answer abstains; full sentences | **15/18** ² | ~41 s |
 | 7 | qwen3:4b | two invented few-shot examples (rejected) | 15/18 ² | ~49 s |
-| 8 | qwen3:4b | prompt rule: copy figures exactly from the passage you cite | **17/18** | not timed |
+| 8 | qwen3:4b | prompt rule: copy figures exactly from the passage you cite | 17/18 | not timed |
+| 9 | qwen3:4b | evidence check: second call compares what the question asks with what the passage is about | **18/18** | not timed |
 
 ¹ Run 5 reported 14/18: p6, p7 and p8 failed with a timeout and dropped connections while Docker itself
 stopped responding. Rerun one at a time, p7 and p8 pass and p6 fails as before (an abstention, below).
@@ -84,15 +85,16 @@ The model answered `7 ימים`, the refund *payout* time from passage #5, while
 check correctly abstained. One prompt rule ("copy every figure exactly as written in the passage you
 cite") fixed it; repeating the question after the passages did not. q3 also now answers 9:30 to 19:00.
 
-## Open failures (run 8)
+### Run 9: evidence check (second LLM call)
+After the answer passes every check in code, a second short call sees only the question and the cited
+passages. It writes `question_asks`, then `passage_is_about`, then `supported` (`verify_evidence` in
+`qa_service.py`). A first version that named only the passage still accepted p11 ("30 ₪ per day", judged
+supported). Making the model state both sides before judging caught it: "buy a sleeping bag" against
+"the price of a sleeping bag for rental", so `supported=false` and the service abstains. All 18 pass, and
+q1–q6 were checked by hand against their expected answers. Cost: one more short call per answered question
+(about 10–30 s on CPU, not timed in the run); abstentions skip it.
 
-| Q | Question | Expected | Got | Cause |
-|---|----------|----------|-----|-------|
-| p11 | כמה עולה לקנות שק שינה? (How much does it cost to buy a sleeping bag?) | not answerable | `30 ₪` | `he_04_gear_rental.md` lists a sleeping bag at 30 ₪ — the **daily rental** price. The model answers a purchase question with it |
+## Open failures (run 9)
 
-This is the 4B model's judgement on near-identical wording (rent vs buy). Three generic fixes were tried on p11 alone and none was kept, because each still answered `30 ₪`:
-(A) a rule to match the question's action (buy, rent, repair, ship) to the action the figure is for;
-(B) a rule to identify the customer's intent first; (C) a new first JSON field, `asks`, where the model
-writes the intent before it answers. Even when it states the intent, the 4B model does not use it to
-decline. A bigger
-model would likely fix it but does not fit the CPU/RAM budget; this is a documented limitation.
+None on the 18 questions. Ollama crashed twice during the separate p11 experiments, when a second copy
+of the embedding model was loaded next to the running API: memory is tight with `qwen3:4b`.

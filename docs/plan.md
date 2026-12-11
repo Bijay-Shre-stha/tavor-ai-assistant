@@ -18,7 +18,7 @@ The design is in `docs/architecture.md` and the brief is in `Guide.md`. **Deadli
 - [x] **Phase 2 — Ingestion and chunking**
 - [x] **Phase 3 — Embeddings and index**
 - [x] **Phase 4 — Retrieval tests (decides the cross-language fallback)**: per-language top-4 search with e5-small
-- [x] **Phase 5 — Answer service (Ollama)**: qwen3:4b, answer-first JSON, language and grounding checks; rag-check 17/18 after run 8 (docs/results.md). Open: p11, a rent-vs-buy near-miss; three prompt fixes were tried and none worked
+- [x] **Phase 5 — Answer service (Ollama)**: qwen3:4b, answer-first JSON, language and grounding checks; evidence check (second LLM call); rag-check 18/18 after run 9 (docs/results.md)
 - [ ] **Phase 6 — API tests**: started (blank question → 422; QA-service tests for language, 503, uncited answers)
 - [ ] **Phase 7 — Calibrate and evaluate**: model chosen (qwen3:4b over 1.7b, by rag-check); `SIMILARITY_THRESHOLD` still to calibrate
 - [x] **Phase 8 — Docker (stretch item)**: built, with the model cached in its own layer and HF offline. Still to do: the fresh-clone check
