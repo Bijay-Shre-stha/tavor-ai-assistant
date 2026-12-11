@@ -19,6 +19,8 @@ LATIN = re.compile(r"[A-Za-z]")
 def lang_of(text):
     # ponytail: script-ratio heuristic; good enough to separate en/he.
     he, la = len(HEBREW.findall(text)), len(LATIN.findall(text))
+    if he == la == 0:
+        return None  # a bare figure ("30 ₪") has no language: don't fail it
     return "he" if he > la else "en"
 
 
@@ -40,7 +42,7 @@ def grade(case, resp):
         fails.append("source object fields wrong")
     if resp["answerable"] != case["answerable"]:
         fails.append(f"answerable={resp['answerable']}, expected {case['answerable']}")
-    if lang_of(resp["answer"]) != case["language"]:
+    if lang_of(resp["answer"]) not in (None, case["language"]):
         fails.append(f"answer language {lang_of(resp['answer'])}, expected {case['language']}")
     if case["answerable"]:
         docs = [s.get("document") for s in srcs]
@@ -110,6 +112,7 @@ def _selftest():
     case = {"language": "en", "answerable": True, "source_document": "en_02_shipping_policy.md", "expect": ["25"]}
     assert grade(case, ok) == []
     assert grade({**case, "language": "he"}, ok)[0].startswith("answer language")
+    assert grade({**case, "language": "he"}, {**ok, "answer": "25 ₪"}) == []  # bare figure: any language
     assert "answer missing" in grade({**case, "expect": ["6000"]}, ok)[0]
     assert grade({**case, "expect": ["6000"]}, {**ok, "answer": "6,000 NIS"}) == []
     assert grade(case, {**ok, "extra": 1})[0].startswith("top-level")

@@ -410,6 +410,8 @@ Use the `rag-check` skill (`python .claude/skills/rag-check/check.py`) against t
 
 A correct answer from the wrong document is still a retrieval defect. Do not tune for the six samples: the graders use hidden questions.
 
+Every run, its score and each failure's cause are logged in `docs/results.md`.
+
 ## 13. Error handling
 
 | Situation | Behaviour |

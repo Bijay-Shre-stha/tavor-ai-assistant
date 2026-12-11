@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from app.core.config import settings
 from app.core.prompts import SYSTEM_PROMPT, user_prompt
 from app.ingestion.chunker import Chunk
-from app.ingestion.loader import detect_language
+from app.ingestion.loader import HEBREW_WORD, LATIN_WORD, detect_language
 from app.retrieval.vector_store import VectorStore
 from app.schemas.ask import AskResponse, Source
 
@@ -70,6 +70,14 @@ def numbers_are_grounded(answer: str, chunks: list[Chunk]) -> bool:
     return all(n in found for n in NUMBER.findall(_plain(answer)))
 
 
+def answer_in_language(answer: str, language: str) -> bool:
+    """A bare figure ("30 ₪", "09:00–19:00") has no words, so it fits either language.
+    detect_language() alone would call it English (0 Hebrew words is not more than 0 Latin)."""
+    if not (HEBREW_WORD.search(answer) or LATIN_WORD.search(answer)):
+        return True
+    return detect_language(answer) == language
+
+
 def _plain(text: str) -> str:
     return re.sub(r"(?<=\d),(?=\d)", "", text)  # "6,000" -> "6000"
 
@@ -94,6 +102,10 @@ class QAService:
         # Keep only real passage numbers, once each, in retrieval order (best first).
         used = sorted({i for i in reply.used if 1 <= i <= len(hits)}) or [1]
         chunks = [hits[i - 1][0] for i in used]
+        if not answer_in_language(reply.answer, language):
+            # The contract requires the question's language. A wrong-language answer is a model
+            # failure, not "not in the documents", so it is a 503 rather than an abstention.
+            raise LLMUnavailable(f"Model answered in the wrong language (expected {LANGUAGE_NAME[language]})")
         if not numbers_are_grounded(reply.answer, chunks):
             return self._abstain(language)
 
