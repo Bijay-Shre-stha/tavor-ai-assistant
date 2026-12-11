@@ -17,7 +17,7 @@ The design is in `docs/architecture.md` and the brief is in `Guide.md`. **Deadli
 - [x] **Phase 1 — Skeleton**
 - [x] **Phase 2 — Ingestion and chunking**
 - [x] **Phase 3 — Embeddings and index**
-- [ ] **Phase 4 — Retrieval tests (decides the cross-language fallback)**
+- [x] **Phase 4 — Retrieval tests (decides the cross-language fallback)**: per-language top-4 search with e5-small
 - [ ] **Phase 5 — Answer service (Ollama)**
 - [ ] **Phase 6 — API tests**
 - [ ] **Phase 7 — Calibrate and evaluate**
@@ -39,7 +39,7 @@ The design is in `docs/architecture.md` and the brief is in `Guide.md`. **Deadli
 | File | Content |
 |---|---|
 | `requirements.txt` | The dependencies above, with pinned major versions. Torch is installed separately from the CPU index (`make install`). |
-| `app/core/config.py` | `Settings(BaseSettings)` reading `.env`: the Ollama host, model and timeout; the embedding model; the documents and storage directories; `TOP_K`; `SIMILARITY_THRESHOLD`. |
+| `app/core/config.py` | `Settings(BaseSettings)` reading `.env`: the Ollama host, model and timeout; the embedding model; the documents and storage directories; `TOP_K_PER_LANGUAGE`; `SIMILARITY_THRESHOLD`. |
 | `app/schemas/ask.py` | `AskRequest(question: str)`, rejecting blank questions (422); `Source(document, passage)`; `AskResponse(answer, answerable, sources ≤5)`. |
 | `app/main.py` + `app/api/routes.py` | The FastAPI app and `POST /ask` wired to the service. For now the route returns 503 "not implemented". |
 

@@ -113,7 +113,7 @@ Keeping them separate means the API never re-embeds the documents on startup.
 | Language | Python 3.11 | Meets the 3.10+ rule. |
 | API | FastAPI + Uvicorn | Required by the brief; typed, with OpenAPI docs. |
 | Validation | Pydantic | Enforces the exact API contract. |
-| Embeddings | `intfloat/multilingual-e5-small` (fallback: `multilingual-e5-base`) | Small multilingual model that runs on CPU and handles English, Hebrew and cross-language retrieval. Move to `-base` if the cross-language tests in §12 fail. |
+| Embeddings | `intfloat/multilingual-e5-small` | Small multilingual model on CPU (470 MB, ~50 ms per query). Measured in Phase 4 against `multilingual-e5-base`: same-language retrieval was perfect for both, and with per-language search (§8) `-small` matched `-base` (14/14 answer facts found) at half the query time and a third of the size. |
 | Vector search | NumPy exact search (normalized vectors, one matrix product) | The corpus is about 100 chunks. Exact search is instant and needs no extra dependency or Windows install risk. Use FAISS only if the corpus grows to tens of thousands of chunks. |
 | LLM | Local model via **Ollama**, called over its HTTP API (`POST {OLLAMA_HOST}/api/chat`) with `httpx`; model set by `OLLAMA_MODEL` | Free, runs offline, no API key and no rate limits. Supports structured JSON output (`format` = a JSON schema) for the answerability decision. No SDK is needed: one HTTP call. |
 | Configuration | Environment variables, plus `.env` for local development | Keeps secrets out of git; graders supply their own key. |
@@ -273,7 +273,7 @@ Normalize all embeddings, so a dot product equals cosine similarity.
 
 1. Validate the JSON body. An empty or whitespace-only question returns 422.
 2. **Detect the question's language** in code: if Hebrew words outnumber Latin words, it is Hebrew; otherwise English. Words, not letters, so a Hebrew question that contains an English brand name ("מה זה Ridgeline?") is still Hebrew.
-3. Embed the original question and retrieve the top `TOP_K` passages from the shared index. Do not filter by language.
+3. Embed the original question and retrieve the top `TOP_K_PER_LANGUAGE` (4) passages **from each language separately**, then merge them by score: 8 candidates. Never filter out a language.
 4. **Off-topic floor:** if the top score is below `SIMILARITY_THRESHOLD`, abstain without calling the LLM (§9).
 5. Otherwise, send the question, the target language and the numbered passages to the LLM, and ask for JSON (§9).
 6. Build the response from the LLM's JSON:
@@ -283,7 +283,7 @@ Normalize all embeddings, so a dot product equals cosine similarity.
    - If `answerable` is true but no valid ids came back, fall back to the top retrieved chunk(s).
    - If `answerable` is false, `sources` is empty.
 
-**Cross-language fallback (only if testing shows it is needed):** if an English question whose answer is only in a Hebrew document (such as q5) does not retrieve that document, first try `multilingual-e5-base`. If it still fails, also search with the question translated by the LLM into the other language, and merge the two result lists by score. Keep this off unless the §12 tests fail, because it costs an extra LLM call per question.
+**Why per-language search (measured in Phase 4):** one global ranking is language-biased. For an English question whose answer is only in Hebrew, loosely related English chunks outrank the correct Hebrew one. On 14 questions with known sources, global top-5 found the right document 10/14 times with `e5-small` (0/4 cross-language) and 12/14 with `e5-base`. Taking the top 4 from each language found the chunk holding the actual answer fact 14/14 times with `e5-small`, with no extra model and no translation call. A translated second query stays unneeded unless new cross-language failures appear.
 
 ## 9. Answerability and generation
 
@@ -361,7 +361,7 @@ OLLAMA_TIMEOUT=120
 EMBEDDING_MODEL=intfloat/multilingual-e5-small
 DOCUMENTS_DIR=documents
 STORAGE_DIR=storage
-TOP_K=5
+TOP_K_PER_LANGUAGE=4
 SIMILARITY_THRESHOLD=
 ```
 
@@ -429,7 +429,7 @@ Commit after each step, because the graders read the history:
 1. **Skeleton:** configuration, schemas, the FastAPI app, `requirements.txt`.
 2. **Ingestion:** load and chunk all documents, then print and inspect the chunks, Hebrew included.
 3. **Index:** embed and persist the vectors, with the consistency and model checks.
-4. **Retrieval tests:** English, Hebrew and **cross-language (q5)**, before any LLM work. Decide on the §8 fallback here.
+4. **Retrieval tests:** English, Hebrew and **cross-language (q5)**, before any LLM work. Done: per-language search chosen over `e5-base` or translation (§8).
 5. **Answer service:** the Ollama client, the off-topic floor, the JSON prompt, language forcing, abstention and LLM error handling. Compare `gemma3:4b` with one alternative on Hebrew questions before settling on a model.
 6. **API tests:** the contract, abstention and errors, with a fake LLM.
 7. **Calibrate and evaluate:** set `SIMILARITY_THRESHOLD` (§11), then run `rag-check` on the samples and the probes.
@@ -441,7 +441,7 @@ Get retrieval and abstention right locally (steps 1–7) before Docker. Docker p
 
 | Risk | Mitigation |
 |---|---|
-| Weak cross-language retrieval (English question, Hebrew-only answer) | Test q5 in step 4. Fallbacks: `multilingual-e5-base`, then a translated second query (§8). |
+| Weak cross-language retrieval (English question, Hebrew-only answer) | Solved in Phase 4 by per-language candidate search (§8): 4 of 4 cross-language test questions now reach the LLM with their answer chunk. |
 | Similarity can't tell a near-miss question from an answerable one | The LLM makes the decision from the passages, using JSON output (§9). |
 | The answer comes back in the passage's language, not the question's | The code detects the language and names it in the prompt. |
 | A fact is separated from its context | One chunk per section, with the title and heading path as a prefix; tables kept whole. |

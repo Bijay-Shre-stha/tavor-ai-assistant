@@ -17,7 +17,8 @@ class Settings(BaseSettings):
     documents_dir: Path = Path("documents")
     storage_dir: Path = Path("storage")
 
-    top_k: int = 5
+    # Candidates taken from EACH language (en, he) before the LLM sees them: 4 -> 8 passages.
+    top_k_per_language: int = 4
     # Off-topic floor on the top retrieval score. 0.0 = disabled until calibrated (plan Phase 7).
     similarity_threshold: float = 0.0
 
