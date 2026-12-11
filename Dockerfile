@@ -16,6 +16,11 @@ RUN pip install torch --index-url https://download.pytorch.org/whl/cpu \
 # Changing the documents or EMBEDDING_MODEL means rebuilding the image.
 ARG EMBEDDING_MODEL=intfloat/multilingual-e5-small
 ENV EMBEDDING_MODEL=${EMBEDDING_MODEL}
+# Download the embedding model in its own layer, before the code is copied: a code change then
+# reuses the cached model instead of downloading it from Hugging Face on every rebuild.
+RUN python -c "import os; from sentence_transformers import SentenceTransformer; SentenceTransformer(os.environ['EMBEDDING_MODEL'])"
+# From here on the model is local: the index build and the running API never call Hugging Face.
+ENV HF_HUB_OFFLINE=1
 COPY app ./app
 COPY scripts ./scripts
 COPY documents ./documents
