@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A take-home task, "Ask the Documents", for Matat. Its deadline is **15 Dec 2026, 11:59 PM Nepal time**. Build a FastAPI RAG service that answers customer questions in English or Hebrew, using only the 12 Markdown help-centre docs in `documents/` (6 `en_*`, 6 `he_*`; the Hebrew docs are **not** translations of the English ones). The full brief is in `Guide.md` and the design is in `docs/architecture.md`. Read both before making non-trivial changes. `Guide.md` and `questions.json` are gitignored. `documents/` is too right now, but it **must be committed before submitting**, because the Docker build needs it.
 
-**Current state:** the files in `app/`, `scripts/`, `evaluation/` and `tests/` are empty stubs, and there is no `requirements.txt` or `README.md` yet. Follow the implementation order in `docs/architecture.md` §14.
+**Current state:** Phase 1 done (settings, schemas, `/ask` stub returning 503). Progress is tracked in `docs/plan.md`. Local venv: `.venv` (CPU torch). Run tests with `.venv/Scripts/python -m pytest`.
 
 ## Commands (planned; update once they exist)
 
