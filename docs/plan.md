@@ -18,10 +18,10 @@ The design is in `docs/architecture.md` and the brief is in `Guide.md`. **Deadli
 - [x] **Phase 2 — Ingestion and chunking**
 - [x] **Phase 3 — Embeddings and index**
 - [x] **Phase 4 — Retrieval tests (decides the cross-language fallback)**: per-language top-4 search with e5-small
-- [x] **Phase 5 — Answer service (Ollama)**: qwen3:4b, answer-first JSON, language and grounding checks; rag-check 16/18 (docs/results.md)
-- [ ] **Phase 6 — API tests**
-- [ ] **Phase 7 — Calibrate and evaluate**
-- [ ] **Phase 8 — Docker (stretch item)**
+- [x] **Phase 5 — Answer service (Ollama)**: qwen3:4b, answer-first JSON, language and grounding checks; rag-check 17/18 after run 8 (docs/results.md). Open: p11, a rent-vs-buy near-miss; three prompt fixes were tried and none worked
+- [ ] **Phase 6 — API tests**: started (blank question → 422; QA-service tests for language, 503, uncited answers)
+- [ ] **Phase 7 — Calibrate and evaluate**: model chosen (qwen3:4b over 1.7b, by rag-check); `SIMILARITY_THRESHOLD` still to calibrate
+- [x] **Phase 8 — Docker (stretch item)**: built, with the model cached in its own layer and HF offline. Still to do: the fresh-clone check
 - [ ] **Phase 9 — README and submission**
 
 ---
@@ -84,7 +84,7 @@ If q5 fails, switch `EMBEDDING_MODEL` to `multilingual-e5-base` and rebuild. Add
   2. Search the top-k.
   3. **Off-topic floor:** if the top score is below `SIMILARITY_THRESHOLD`, abstain without calling the LLM.
   4. Call Ollama with one `httpx.post` to `/api/chat`, with `format` = the JSON schema, `temperature: 0`, and `stream: false`.
-  5. Validate the reply with Pydantic: `{answerable, answer, used}`.
+  5. Validate the reply with Pydantic: `{answer, used, answerable}`, in that order, so the model judges `answerable` after it has written the answer. An answer that cites no passage abstains, and a wrong-language answer is a 503.
   6. **Number grounding check:** if a number in the answer appears in none of the passages it used, abstain. This guards against small-model guesses.
   7. Sources = the `used` chunks in retrieval order, at most 5. Drop invented ids.
   8. Abstain with a fixed message in the question's language and `sources: []`.
@@ -110,7 +110,7 @@ If q5 fails, switch `EMBEDDING_MODEL` to `multilingual-e5-base` and rebuild. Add
 ## Phase 7 — Calibrate and evaluate (~45 min)
 
 - Record the top scores for answerable and off-topic questions, set `SIMILARITY_THRESHOLD` just below the lowest answerable score, and write it in `.env.example`.
-- Compare `qwen3:1.7b` with one alternative (`gemma3:1b` smaller, `gemma3:4b` stronger) using `rag-check`: score plus average latency. Keep the better trade-off.
+- ~~Compare models~~ Done: `qwen3:1.7b` scored 12/18 and `qwen3:4b` 15/18 (17/18 now), so `qwen3:4b` is the default (docs/results.md).
 - Fix root causes in general code; never special-case the wording of a sample question.
 
 **Check:** `make check`: all 6 samples correct, and the probes reviewed.

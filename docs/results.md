@@ -90,5 +90,9 @@ cite") fixed it; repeating the question after the passages did not. q3 also now 
 |---|----------|----------|-----|-------|
 | p11 | כמה עולה לקנות שק שינה? (How much does it cost to buy a sleeping bag?) | not answerable | `30 ₪` | `he_04_gear_rental.md` lists a sleeping bag at 30 ₪ — the **daily rental** price. The model answers a purchase question with it |
 
-This is the 4B model's judgement on near-identical wording (rent vs buy). A bigger
+This is the 4B model's judgement on near-identical wording (rent vs buy). Three generic fixes were tried on p11 alone and none was kept, because each still answered `30 ₪`:
+(A) a rule to match the question's action (buy, rent, repair, ship) to the action the figure is for;
+(B) a rule to identify the customer's intent first; (C) a new first JSON field, `asks`, where the model
+writes the intent before it answers. Even when it states the intent, the 4B model does not use it to
+decline. A bigger
 model would likely fix it but does not fit the CPU/RAM budget; this is a documented limitation.
