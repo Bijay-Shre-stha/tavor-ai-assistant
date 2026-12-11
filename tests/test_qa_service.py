@@ -24,3 +24,9 @@ def test_bare_figure_counts_as_any_language():
 def test_wrong_language_answer_is_503_not_a_wrong_answer():
     with pytest.raises(LLMUnavailable):
         QAService(FakeStore(), llm_says("Replacing a buckle costs 30 NIS.")).ask(HEBREW_Q)
+
+
+def test_answer_citing_no_passage_abstains():
+    no_cite = lambda question, language, passages: LLMReply(answer="30 ₪", used=[], answerable=True)
+    response = QAService(FakeStore(), no_cite).ask(HEBREW_Q)
+    assert not response.answerable and response.sources == []

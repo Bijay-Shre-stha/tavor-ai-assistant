@@ -25,9 +25,11 @@ class LLMUnavailable(RuntimeError):
 
 
 class LLMReply(BaseModel):
-    answerable: bool
+    # Field order is the order the model writes them (Ollama follows the schema): the answer and its
+    # citations come first, so "answerable" is judged after the model has seen what it wrote.
     answer: str
     used: list[int]
+    answerable: bool
 
 
 def ask_ollama(question: str, language: str, passages: list[tuple[str, str]]) -> LLMReply:
@@ -100,7 +102,9 @@ class QAService:
             return self._abstain(language)
 
         # Keep only real passage numbers, once each, in retrieval order (best first).
-        used = sorted({i for i in reply.used if 1 <= i <= len(hits)}) or [1]
+        used = sorted({i for i in reply.used if 1 <= i <= len(hits)})
+        if not used:
+            return self._abstain(language)  # an answer that cites no passage is not grounded
         chunks = [hits[i - 1][0] for i in used]
         if not answer_in_language(reply.answer, language):
             # The contract requires the question's language. A wrong-language answer is a model

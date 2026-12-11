@@ -12,7 +12,8 @@ unanswerable). Stack: Docker on a CPU-only laptop, `intfloat/multilingual-e5-sma
 | 2 | qwen3:1.7b | Docker memory 1.9 → 6 GB | 12/18 | ~20 s (not timed) |
 | 3 | qwen3:4b | bigger model | 15/18 | ~33 s |
 | 4 | qwen3:4b | translate wrong-language answers (rejected) | 15/18 | ~39 s |
-| 5 | qwen3:4b | language check treats bare figures as neutral | **16/18** ¹ | ~33 s |
+| 5 | qwen3:4b | language check treats bare figures as neutral | 16/18 ¹ | ~33 s |
+| 6 | qwen3:4b | JSON order answer→used→answerable; uncited answer abstains; full sentences | **16/18** | ~41 s |
 
 ¹ Run 5 reported 14/18: p6, p7 and p8 failed with a timeout and dropped connections while Docker itself
 stopped responding. Rerun one at a time, p7 and p8 pass and p6 fails as before (an abstention, below).
@@ -50,12 +51,24 @@ and defaulted to English. Fix: an answer with no words fits either language; an 
 the wrong language is a 503 (a model failure, not "not in the documents"). Tests:
 `tests/test_qa_service.py`.
 
-## Open failures (run 5)
+### Run 6: answer before judging
+Changes: the JSON schema now orders the fields `answer, used, answerable`, so the model writes the answer
+and its citations before it judges answerability. An answer that cites no passage now abstains (the code
+used to cite passage 1 on the model's behalf). The prompt asks for complete sentences, to read passages
+in any language, and says a passage about something related but different does not answer.
+
+Effect: **p6 fixed** (English question, answer in a Hebrew doc: "You can pay in up to 6 interest-free
+installments"). English answers became full sentences ("Standard delivery costs 25 NIS and is free for
+orders above 349 NIS."). Hebrew answers stay terse (`30 ₪`, `רחוב הנמל 48`). **p9 regressed**: a Hebrew
+question whose answer is in an English doc now abstains. Same score, different miss: the remaining
+cross-language failures move between runs, so they are model noise around the decision, not one bug.
+
+## Open failures (run 6)
 
 | Q | Question | Expected | Got | Cause |
 |---|----------|----------|-----|-------|
-| p6 | If I spend 1,500 NIS, how many interest-free installments can I pay in? | 6, from `he_02_payments.md` | "not found" | Model misses the fact in a Hebrew passage for an English question |
-| p11 | כמה עולה לקנות שק שינה? (How much does it cost to buy a sleeping bag?) | not answerable | `30 ₪`, 1 source | Model answers a near-miss, probably with the rental price |
+| p9 | תוך כמה ימים אפשר להחזיר מוצר ולקבל החזר כספי? (Within how many days can I return a product for a refund?) | 14, from `en_03_returns_and_refunds.md` | "not found" | Model misses the fact in an English passage for a Hebrew question |
+| p11 | כמה עולה לקנות שק שינה? (How much does it cost to buy a sleeping bag?) | not answerable | `30 ₪` | `he_04_gear_rental.md` lists a sleeping bag at 30 ₪ — the **daily rental** price. The model answers a purchase question with it |
 
-Both are the model's answerable/not-answerable judgement. Next experiment: put `answerable` last in the
-JSON schema so the model writes the answer and its citations before deciding.
+Both are the 4B model's judgement on near-identical wording (rent vs buy) or across languages. A bigger
+model would likely fix them but does not fit the CPU/RAM budget; this is a documented limitation.

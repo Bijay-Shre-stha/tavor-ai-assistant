@@ -18,7 +18,7 @@ The design is in `docs/architecture.md` and the brief is in `Guide.md`. **Deadli
 - [x] **Phase 2 — Ingestion and chunking**
 - [x] **Phase 3 — Embeddings and index**
 - [x] **Phase 4 — Retrieval tests (decides the cross-language fallback)**: per-language top-4 search with e5-small
-- [ ] **Phase 5 — Answer service (Ollama)**
+- [x] **Phase 5 — Answer service (Ollama)**: qwen3:4b, answer-first JSON, language and grounding checks; rag-check 16/18 (docs/results.md)
 - [ ] **Phase 6 — API tests**
 - [ ] **Phase 7 — Calibrate and evaluate**
 - [ ] **Phase 8 — Docker (stretch item)**
