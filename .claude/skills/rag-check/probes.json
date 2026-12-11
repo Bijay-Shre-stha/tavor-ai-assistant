@@ -1,0 +1,14 @@
+[
+  {"id": "p1", "language": "en", "question": "How long is the warranty on a Ridgeline tent?", "answerable": true, "source_document": "en_04_warranty.md", "expect": ["5"]},
+  {"id": "p2", "language": "en", "question": "How much do I need to spend a year to reach the Peak tier?", "answerable": true, "source_document": "en_05_summit_club.md", "expect": ["6000"]},
+  {"id": "p3", "language": "en", "question": "Is there an extra charge for shipping a kayak?", "answerable": true, "source_document": "en_02_shipping_policy.md", "expect": ["120"]},
+  {"id": "p4", "language": "en", "question": "How heavy is the Aravah 2 tent?", "answerable": true, "source_document": "en_06_tent_care_guide.md", "expect": ["1.9"]},
+  {"id": "p5", "language": "en", "question": "What deposit is held on my card when I rent gear?", "answerable": true, "source_document": "he_04_gear_rental.md", "expect": ["500"]},
+  {"id": "p6", "language": "en", "question": "If I spend 1,500 NIS, how many interest-free installments can I pay in?", "answerable": true, "source_document": "he_02_payments.md", "expect": ["6"]},
+  {"id": "p7", "language": "he", "question": "מה הכתובת של הסניף בחיפה?", "answerable": true, "source_document": "he_01_branches_and_pickup.md", "expect": ["48"]},
+  {"id": "p8", "language": "he", "question": "כמה עולה להחליף אבזם בתרמיל?", "answerable": true, "source_document": "he_03_repair_lab.md", "expect": ["30"]},
+  {"id": "p9", "language": "he", "question": "תוך כמה ימים אפשר להחזיר מוצר ולקבל החזר כספי?", "answerable": true, "source_document": "en_03_returns_and_refunds.md", "expect": ["14"]},
+  {"id": "p10", "language": "en", "question": "What colours is the Ridgeline Aravah 2 available in?", "answerable": false},
+  {"id": "p11", "language": "he", "question": "כמה עולה לקנות שק שינה?", "answerable": false},
+  {"id": "p12", "language": "en", "question": "What is the weather forecast for Mitzpe Ramon this weekend?", "answerable": false}
+]
