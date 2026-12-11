@@ -13,10 +13,17 @@ unanswerable). Stack: Docker on a CPU-only laptop, `intfloat/multilingual-e5-sma
 | 3 | qwen3:4b | bigger model | 15/18 | ~33 s |
 | 4 | qwen3:4b | translate wrong-language answers (rejected) | 15/18 | ~39 s |
 | 5 | qwen3:4b | language check treats bare figures as neutral | 16/18 ¹ | ~33 s |
-| 6 | qwen3:4b | JSON order answer→used→answerable; uncited answer abstains; full sentences | **16/18** | ~41 s |
+| 6 | qwen3:4b | JSON order answer→used→answerable; uncited answer abstains; full sentences | **15/18** ² | ~41 s |
+| 7 | qwen3:4b | two invented few-shot examples (rejected) | 15/18 ² | ~49 s |
+| 8 | qwen3:4b | prompt rule: copy figures exactly from the passage you cite | **17/18** | not timed |
 
 ¹ Run 5 reported 14/18: p6, p7 and p8 failed with a timeout and dropped connections while Docker itself
 stopped responding. Rerun one at a time, p7 and p8 pass and p6 fails as before (an abstention, below).
+
+² rag-check reported 16/18 for run 6, but it fact-checks only the probes (p1–p12). For q1–q6 it prints
+the expected answer to be compared by reading. Doing that showed run 6 answered q3 (Beersheba hours on
+Tuesday) `9:30 עד 14:00`, the Friday hours; the right answer is 9:30 to 19:00. Earlier runs may hide the
+same kind of miss.
 
 ## Failures and what they taught
 
@@ -63,12 +70,25 @@ orders above 349 NIS."). Hebrew answers stay terse (`30 ₪`, `רחוב הנמל
 question whose answer is in an English doc now abstains. Same score, different miss: the remaining
 cross-language failures move between runs, so they are model noise around the decision, not one bug.
 
-## Open failures (run 6)
+### Run 7: few-shot examples — rejected
+Two invented examples were added to the prompt (binocular cleaning, a topic in no document): one
+cross-language answer, one "related but different" decline. Result 15/18, no better than run 6, and the
+failures got worse in kind: p9 confidently answered the refund window with the 7-day pickup hold from
+another document, and p11's answer just repeated the question. It did fix q3 and gave fuller Hebrew
+sentences. A confident wrong answer is the failure the brief warns about most, so the examples were
+reverted.
+
+### Run 8: figures must come from the cited passage
+Tracing p9 showed retrieval was fine: the English "Return window" passage (14 days) was candidate #6.
+The model answered `7 ימים`, the refund *payout* time from passage #5, while citing #6, and the number
+check correctly abstained. One prompt rule ("copy every figure exactly as written in the passage you
+cite") fixed it; repeating the question after the passages did not. q3 also now answers 9:30 to 19:00.
+
+## Open failures (run 8)
 
 | Q | Question | Expected | Got | Cause |
 |---|----------|----------|-----|-------|
-| p9 | תוך כמה ימים אפשר להחזיר מוצר ולקבל החזר כספי? (Within how many days can I return a product for a refund?) | 14, from `en_03_returns_and_refunds.md` | "not found" | Model misses the fact in an English passage for a Hebrew question |
 | p11 | כמה עולה לקנות שק שינה? (How much does it cost to buy a sleeping bag?) | not answerable | `30 ₪` | `he_04_gear_rental.md` lists a sleeping bag at 30 ₪ — the **daily rental** price. The model answers a purchase question with it |
 
-Both are the 4B model's judgement on near-identical wording (rent vs buy) or across languages. A bigger
-model would likely fix them but does not fit the CPU/RAM budget; this is a documented limitation.
+This is the 4B model's judgement on near-identical wording (rent vs buy). A bigger
+model would likely fix it but does not fit the CPU/RAM budget; this is a documented limitation.
