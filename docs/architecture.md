@@ -208,7 +208,7 @@ Keep the non-Docker path working too (`pip install`, `ollama pull`, `build_index
 
 - Reads every `.md` file in `DOCUMENTS_DIR` as UTF-8.
 - Preserves Hebrew text exactly, with no translation or transliteration.
-- Records the filename and the language. The language comes from the filename prefix (`en_` or `he_`), with a fallback of counting Hebrew characters.
+- Records the filename and the language. The language is detected from the content with the same rule used for questions (`detect_language`: Hebrew words vs Latin words), so documents and questions are classified one way.
 - Fails clearly if the folder is missing or empty, or if a file is empty or unreadable. Do not hardcode a count of 12: the same code should work if documents are added.
 
 The language metadata is for diagnostics only. Retrieval always searches both languages.
@@ -221,7 +221,8 @@ The documents are small: each is 260–400 words, and their sections are about 3
 - **Prefix each chunk with its context:** the document title and the heading path, e.g. `Shipping Policy > Delivery inside Israel > Standard delivery`. A short section such as "Costs 25 NIS." is then still about shipping on its own.
 - **Keep each table whole, with its header row.** The tables here are 3–6 rows, so splitting them gains nothing and loses the column labels.
 - **No overlap.** Sections are self-contained.
-- **Split only oversized sections** (more than about 250 words) at paragraph boundaries. None are expected in the current documents.
+- **No splitting:** the largest section is 93 words, well within E5's 512-token limit, so sections are never split. A `ponytail:` comment in `chunker.py` notes the upgrade path (split at blank lines) for much longer documents.
+- **The intro's italic disclaimer** ("Tavor Trail Gear is a fictional company…") is dropped. It is a note about the hiring exercise, not help-centre content, and would otherwise create 12 near-identical chunks.
 - **Keep the original text exactly**, so the returned passage can be traced back to the document.
 
 Inspect the generated chunks for every document, including the Hebrew ones, before building retrieval on top of them.
@@ -271,7 +272,7 @@ Normalize all embeddings, so a dot product equals cosine similarity.
 `POST /ask`:
 
 1. Validate the JSON body. An empty or whitespace-only question returns 422.
-2. **Detect the question's language** in code: if Hebrew letters (`֐–׿`) outnumber Latin letters, it is Hebrew; otherwise English.
+2. **Detect the question's language** in code: if Hebrew words outnumber Latin words, it is Hebrew; otherwise English. Words, not letters, so a Hebrew question that contains an English brand name ("מה זה Ridgeline?") is still Hebrew.
 3. Embed the original question and retrieve the top `TOP_K` passages from the shared index. Do not filter by language.
 4. **Off-topic floor:** if the top score is below `SIMILARITY_THRESHOLD`, abstain without calling the LLM (§9).
 5. Otherwise, send the question, the target language and the numbered passages to the LLM, and ask for JSON (§9).
