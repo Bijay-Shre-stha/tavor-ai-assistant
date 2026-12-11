@@ -16,7 +16,7 @@ The design is in `docs/architecture.md` and the brief is in `Guide.md`. **Deadli
 - [x] **Phase 0 — Groundwork** (docs, plan, tooling, documents committed)
 - [x] **Phase 1 — Skeleton**
 - [x] **Phase 2 — Ingestion and chunking**
-- [ ] **Phase 3 — Embeddings and index**
+- [x] **Phase 3 — Embeddings and index**
 - [ ] **Phase 4 — Retrieval tests (decides the cross-language fallback)**
 - [ ] **Phase 5 — Answer service (Ollama)**
 - [ ] **Phase 6 — API tests**
