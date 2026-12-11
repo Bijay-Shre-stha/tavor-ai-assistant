@@ -1,0 +1,114 @@
+import re
+from functools import lru_cache
+
+import httpx
+from pydantic import BaseModel
+
+from app.core.config import settings
+from app.core.prompts import SYSTEM_PROMPT, user_prompt
+from app.ingestion.chunker import Chunk
+from app.ingestion.loader import detect_language
+from app.retrieval.vector_store import VectorStore
+from app.schemas.ask import AskResponse, Source
+
+LANGUAGE_NAME = {"en": "English", "he": "Hebrew"}
+NOT_FOUND = {
+    "en": "The documents don't contain this information.",
+    "he": "המידע הזה לא מופיע במסמכים.",
+}
+MAX_SOURCES = 5
+NUMBER = re.compile(r"\d+(?:[.:]\d+)*")
+
+
+class LLMUnavailable(RuntimeError):
+    """Ollama is down, the model is missing, it timed out, or it replied with invalid JSON."""
+
+
+class LLMReply(BaseModel):
+    answerable: bool
+    answer: str
+    used: list[int]
+
+
+def ask_ollama(question: str, language: str, passages: list[tuple[str, str]]) -> LLMReply:
+    try:
+        response = httpx.post(
+            f"{settings.ollama_host}/api/chat",
+            json={
+                "model": settings.ollama_model,
+                "messages": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": user_prompt(question, language, passages)},
+                ],
+                "format": LLMReply.model_json_schema(),  # Ollama constrains the output to this schema
+                "stream": False,
+                "think": False,  # Qwen3 would otherwise reason at length first: slow on CPU, no gain here
+                "options": {"temperature": 0},
+            },
+            timeout=settings.ollama_timeout,
+        )
+    except httpx.HTTPError as e:
+        raise LLMUnavailable(f"Cannot reach Ollama at {settings.ollama_host} ({e}). Is it running?") from e
+    if response.status_code != 200:
+        # e.g. 404 "model not found": run `ollama pull <model>`
+        raise LLMUnavailable(f"Ollama error {response.status_code}: {response.text[:300]}")
+    try:
+        return LLMReply.model_validate_json(response.json()["message"]["content"])
+    except (KeyError, ValueError) as e:  # ValueError covers JSON and pydantic validation errors
+        raise LLMUnavailable(f"Ollama returned an invalid reply ({e})") from e
+
+
+def numbers_are_grounded(answer: str, chunks: list[Chunk]) -> bool:
+    """Every number in the answer must appear in the passages it cites.
+
+    Small local models sometimes invent a plausible price or day count. A number that is in
+    none of the cited passages is treated as a guess, and the service abstains instead.
+    ponytail: exact token match, so a correct conversion ("1 PM" for "13:00") or arithmetic
+    (60 + 25) also abstains. Conservative on purpose: abstaining costs less than a wrong price.
+    """
+    found = {n for c in chunks for n in NUMBER.findall(_plain(c.text))}
+    return all(n in found for n in NUMBER.findall(_plain(answer)))
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"(?<=\d),(?=\d)", "", text)  # "6,000" -> "6000"
+
+
+class QAService:
+    def __init__(self, store: VectorStore, llm=ask_ollama):
+        self.store = store
+        self.llm = llm
+
+    def ask(self, question: str) -> AskResponse:
+        language = detect_language(question)
+        hits = self.store.search(question, settings.top_k_per_language)
+
+        # Off-topic floor: nothing in the documents is even close, so don't spend an LLM call.
+        if not hits or hits[0][1] < settings.similarity_threshold:
+            return self._abstain(language)
+
+        reply = self.llm(question, LANGUAGE_NAME[language], [(c.document, c.text) for c, _ in hits])
+        if not reply.answerable or not reply.answer.strip():
+            return self._abstain(language)
+
+        # Keep only real passage numbers, once each, in retrieval order (best first).
+        used = sorted({i for i in reply.used if 1 <= i <= len(hits)}) or [1]
+        chunks = [hits[i - 1][0] for i in used]
+        if not numbers_are_grounded(reply.answer, chunks):
+            return self._abstain(language)
+
+        return AskResponse(
+            answer=reply.answer.strip(),
+            answerable=True,
+            sources=[Source(document=c.document, passage=c.text) for c in chunks[:MAX_SOURCES]],
+        )
+
+    @staticmethod
+    def _abstain(language: str) -> AskResponse:
+        return AskResponse(answer=NOT_FOUND[language], answerable=False, sources=[])
+
+
+@lru_cache(maxsize=1)
+def get_qa_service() -> QAService:
+    """One service per process: loads the index once (raises IndexNotReady if it is missing)."""
+    return QAService(VectorStore(settings.storage_dir, settings.embedding_model))

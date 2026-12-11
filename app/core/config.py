@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_ignore_empty=True, extra="ignore")
 
     ollama_host: str = "http://localhost:11434"
-    ollama_model: str = "gemma3:4b"
+    ollama_model: str = "qwen3:4b"
     ollama_timeout: float = 120.0
 
     embedding_model: str = "intfloat/multilingual-e5-small"

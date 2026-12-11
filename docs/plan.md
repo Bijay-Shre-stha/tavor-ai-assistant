@@ -110,7 +110,7 @@ If q5 fails, switch `EMBEDDING_MODEL` to `multilingual-e5-base` and rebuild. Add
 ## Phase 7 — Calibrate and evaluate (~45 min)
 
 - Record the top scores for answerable and off-topic questions, set `SIMILARITY_THRESHOLD` just below the lowest answerable score, and write it in `.env.example`.
-- Compare `gemma3:4b` with one smaller model using `rag-check`: score plus average latency. Keep the better trade-off.
+- Compare `qwen3:1.7b` with one alternative (`gemma3:1b` smaller, `gemma3:4b` stronger) using `rag-check`: score plus average latency. Keep the better trade-off.
 - Fix root causes in general code; never special-case the wording of a sample question.
 
 **Check:** `make check`: all 6 samples correct, and the probes reviewed.

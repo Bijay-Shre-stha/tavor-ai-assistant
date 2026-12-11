@@ -12,7 +12,7 @@ A take-home task, "Ask the Documents", for Matat. Its deadline is **15 Dec 2026,
 
 ```bash
 pip install -r requirements.txt
-ollama pull gemma3:4b                  # local LLM (non-Docker path)
+ollama pull qwen3:4b                    # local LLM (non-Docker path)
 python scripts/build_index.py          # writes storage/vectors.npy + storage/chunks.json
 uvicorn app.main:app --reload
 pytest                                 # all tests
@@ -40,7 +40,7 @@ There are two separate workflows. The API never re-embeds the documents on start
 
 Key technical choices:
 - Embeddings: `intfloat/multilingual-e5-small` on CPU (`-base` was measured and gave no gain over per-language search, at 2× query time). E5 **requires** the `query: ` / `passage: ` prefixes. Use normalized vectors and an exact NumPy dot product; FAISS is not used because there are only ~100 chunks.
-- LLM: **Ollama** (local, no API key), called with one `httpx` POST to `{OLLAMA_HOST}/api/chat` with `temperature: 0`. The model comes from `OLLAMA_MODEL` (starting choice `gemma3:4b`; pick by `rag-check` score and latency); never hardcode it. In Docker, `OLLAMA_HOST=http://ollama:11434` (the service name), and the one-shot `ollama-pull` service must finish before `api` starts.
+- LLM: **Ollama** (local, no API key), called with one `httpx` POST to `{OLLAMA_HOST}/api/chat` with `temperature: 0`. The model comes from `OLLAMA_MODEL` (default `qwen3:4b`, ~2.5 GB, needs ~6 GB Docker memory; `think: false`; pick by `rag-check` score and latency); never hardcode it. In Docker, `OLLAMA_HOST=http://ollama:11434` (the service name), and the one-shot `ollama-pull` service must finish before `api` starts.
 - Config comes from env vars and `.env` (see `.env.example`). `SIMILARITY_THRESHOLD` must be calibrated by testing and documented, not left as a guess.
 - Fail clearly when the index is missing or Ollama isn't reachable; never return a fabricated answer when the LLM call fails.
 

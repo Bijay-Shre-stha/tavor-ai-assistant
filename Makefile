@@ -3,7 +3,7 @@
 
 -include .env
 export
-OLLAMA_MODEL ?= gemma3:4b
+OLLAMA_MODEL ?= qwen3:4b
 
 .PHONY: help install model index run test check up down logs
 

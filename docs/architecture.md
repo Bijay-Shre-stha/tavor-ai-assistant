@@ -125,8 +125,8 @@ Everything runs locally: the embeddings in-process, and the LLM in the Ollama se
 
 The model has to do three things on a laptop CPU: read Hebrew passages, answer in Hebrew or English as told, and return valid JSON.
 
-- **Starting choice:** `gemma3:4b` (about 3.3 GB). The Gemma 3 family is trained on 140+ languages, Hebrew included, and supports structured output.
-- **Alternatives to compare:** `qwen2.5:3b` (fast, strong JSON, but Hebrew isn't in its official language list), and `gemma3:1b` (fastest, but expect weaker Hebrew and abstention).
+- **Default: `qwen3:4b`** (about 2.5 GB). `qwen3:1.7b` (1.4 GB) was the first default and scored 12/18 on `rag-check`: it abstained on answerable cross-language questions and answered near-miss ones, so the next size up was tried. Hebrew is in Qwen3's official list of 119 supported languages, and it supports structured JSON output. Qwen3 can "think" before answering, which is slow on CPU, so the request sends `think: false`.
+- **Alternatives to compare:** `gemma3:4b` (stronger, Gemma 3 is trained on 140+ languages, but 3.3 GB) and `gemma3:1b` (about 0.8 GB, fastest, but expect weaker Hebrew and abstention).
 - **Pick by testing**, not by reputation: run `rag-check` with each candidate, record the score and the average answer time, and write both in the README Design section.
 
 Keep `OLLAMA_MODEL` configurable and never hardcode it. The model must be downloaded once (`ollama pull <model>`); that step belongs in the README setup commands.
@@ -184,7 +184,7 @@ Goal: from a fresh clone, `docker compose up --build` starts a working `/ask` wi
 - `CMD uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 - `.dockerignore` excludes `.env`, `.git`, `.venv`, `storage/`, `__pycache__`, `dev/` and `.claude/`, so the build is small and secrets never enter the image.
 
-Configuration: compose reads `.env` when it exists and otherwise uses `${OLLAMA_MODEL:-gemma3:4b}`-style defaults, so the README doesn't need a `cp .env.example .env` step. No GPU options are configured, because the brief targets CPU-only machines.
+Configuration: compose reads `.env` when it exists and otherwise uses `${OLLAMA_MODEL:-qwen3:4b}`-style defaults, so the README doesn't need a `cp .env.example .env` step. No GPU options are configured, because the brief targets CPU-only machines.
 
 **The documents must be in the repository.** `documents/` is gitignored right now, and the build needs it, so a grader's fresh clone would fail. Commit `documents/` (the provided help-centre files, which are not secret) before submitting.
 
@@ -356,7 +356,7 @@ Keep these names and types exactly: the graders test every submission with the s
 
 ```dotenv
 OLLAMA_HOST=http://localhost:11434
-OLLAMA_MODEL=gemma3:4b
+OLLAMA_MODEL=qwen3:4b
 OLLAMA_TIMEOUT=120
 EMBEDDING_MODEL=intfloat/multilingual-e5-small
 DOCUMENTS_DIR=documents
@@ -430,7 +430,7 @@ Commit after each step, because the graders read the history:
 2. **Ingestion:** load and chunk all documents, then print and inspect the chunks, Hebrew included.
 3. **Index:** embed and persist the vectors, with the consistency and model checks.
 4. **Retrieval tests:** English, Hebrew and **cross-language (q5)**, before any LLM work. Done: per-language search chosen over `e5-base` or translation (§8).
-5. **Answer service:** the Ollama client, the off-topic floor, the JSON prompt, language forcing, abstention and LLM error handling. Compare `gemma3:4b` with one alternative on Hebrew questions before settling on a model.
+5. **Answer service:** the Ollama client, the off-topic floor, the JSON prompt, language forcing, abstention and LLM error handling. Compare the default `qwen3:1.7b` with one alternative on Hebrew questions before settling on a model.
 6. **API tests:** the contract, abstention and errors, with a fake LLM.
 7. **Calibrate and evaluate:** set `SIMILARITY_THRESHOLD` (§11), then run `rag-check` on the samples and the probes.
 8. **Docker:** the `Dockerfile`, `docker-compose.yml` and `.dockerignore` (§5.1). Test from a fresh clone in an empty folder with `docker compose up --build`, then run `rag-check` against the container.
@@ -447,7 +447,7 @@ Get retrieval and abstention right locally (steps 1–7) before Docker. Docker p
 | A fact is separated from its context | One chunk per section, with the title and heading path as a prefix; tables kept whole. |
 | An index built with a different model, or a stale index | `embedding_model` and the row count are stored and checked at load. |
 | Graders don't have Ollama, or the model isn't downloaded | Docker runs Ollama itself, and `ollama-pull` finishes before the API starts. On the non-Docker path, a clear 503 names the missing step. |
-| Docker Desktop memory limit (Windows/WSL2 and Mac default limits can be below what a 4B model needs) | Note in the README that Docker needs about 6 GB RAM for `gemma3:4b`. If the container is killed for lack of memory, use a smaller `OLLAMA_MODEL`. |
+| Docker Desktop memory limit (Windows/WSL2 and Mac default limits can be below what a 4B model needs) | The default `qwen3:4b` needs about 4–5 GB RAM including the API; 2 GB (a common default) OOM-kills the model. The README states a 6 GB minimum. |
 | Large first build (CUDA PyTorch) | Install the CPU-only PyTorch wheel first (§5.1). |
 | Fresh clone missing `documents/` (currently gitignored) | Commit `documents/` before submitting; test the build from a fresh clone. |
 | Slow answers on CPU (several seconds, plus model load on the first call) | A small model, short section-sized chunks, top-5 context only, and a generous timeout. Record the measured latency in the README. |
