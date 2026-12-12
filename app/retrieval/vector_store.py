@@ -25,7 +25,8 @@ class VectorStore:
         try:
             meta = json.loads((storage_dir / CHUNKS).read_text(encoding="utf-8"))
             self.vectors = np.load(storage_dir / VECTORS)
-        except (OSError, ValueError) as e:
+            self.chunks = [Chunk(**c) for c in meta["chunks"]]
+        except (OSError, ValueError, KeyError, TypeError) as e:  # TypeError: chunks.json from an older Chunk
             raise IndexNotReady(f"No usable index in {storage_dir} ({e}). {REBUILD}") from e
 
         # Vectors from a different model live in a different space: comparing them gives
@@ -34,10 +35,9 @@ class VectorStore:
             raise IndexNotReady(
                 f"Index was built with {meta.get('embedding_model')!r}, but EMBEDDING_MODEL is {model_name!r}. {REBUILD}"
             )
-        if not (len(self.vectors) == meta.get("count") == len(meta.get("chunks", []))):
+        if len(self.vectors) != len(self.chunks):
             raise IndexNotReady(f"vectors.npy and chunks.json do not match. {REBUILD}")
 
-        self.chunks = [Chunk(**c) for c in meta["chunks"]]
         self.model_name = model_name
         self.by_language = {
             lang: np.array([i for i, c in enumerate(self.chunks) if c.language == lang])

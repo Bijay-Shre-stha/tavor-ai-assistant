@@ -231,7 +231,6 @@ Chunk metadata:
 
 ```json
 {
-  "chunk_id": "he_03_repair_lab.md#2",
   "document": "he_03_repair_lab.md",
   "language": "he",
   "section": "מעבדת התיקונים > מחירון",

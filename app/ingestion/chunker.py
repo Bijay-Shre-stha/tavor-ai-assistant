@@ -17,7 +17,6 @@ ITALIC_ONLY = re.compile(r"^\*[^*].*\*$")  # a line like "*This is a note.*"
 
 @dataclass
 class Chunk:
-    chunk_id: str
     document: str
     language: str
     section: str  # heading path
@@ -54,14 +53,13 @@ def chunk_document(doc: Document) -> list[Chunk]:
 
     return [
         Chunk(
-            chunk_id=f"{doc.name}#{i}",
             document=doc.name,
             language=doc.language,
             section=section,
             # Strip only blank lines at the ends; the body text stays exactly as written.
             text=f"{section}\n\n" + "\n".join(lines).strip("\n"),
         )
-        for i, (section, lines) in enumerate(sections)
+        for section, lines in sections
     ]
 
 

@@ -10,7 +10,7 @@ from app.services.qa_service import LLMReply, LLMUnavailable, QAService, get_qa_
 # No `with TestClient(...)`: the lifespan (real index + Ollama check) does not run.
 client = TestClient(app)
 
-HITS = [(Chunk(f"c{i}", f"en_0{i}.md", "en", "Doc", f"Passage {i}: shipping takes 3 days."), 0.9 - i / 100) for i in range(8)]
+HITS = [(Chunk(f"en_0{i}.md", "en", "Doc", f"Passage {i}: shipping takes 3 days."), 0.9 - i / 100) for i in range(8)]
 
 
 class FakeStore:

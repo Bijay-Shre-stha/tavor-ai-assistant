@@ -48,7 +48,7 @@ uvicorn app.main:app                  # make run
 
 Settings are read from environment variables or `.env`; `.env.example` lists them with their defaults.
 The `make` targets are optional one-line shortcuts for the same commands. `make help` lists them all,
-including `make test` (pytest), `make check` (the evaluation below against the running API) and
+including `make test` (`pip install pytest`, then `pytest`), `make check` (the evaluation below against the running API) and
 `make down` (stop the Docker stack).
 
 ## Design

@@ -5,7 +5,7 @@ The design is in `docs/architecture.md` and the brief is in `Guide.md`. **Deadli
 ## Ground rules (ponytail)
 
 - **Reuse the existing stub files** in `app/`, `scripts/` and `tests/`. Add a new file only when there is no stub for it.
-- Keep dependencies minimal: `fastapi`, `uvicorn`, `pydantic-settings`, `sentence-transformers` (with CPU-only torch), `numpy`, `httpx`, `pytest`. No LangChain, no FAISS, no Ollama SDK.
+- Keep dependencies minimal: `fastapi`, `uvicorn`, `pydantic-settings`, `sentence-transformers` (with CPU-only torch), `numpy`, `httpx`; `pytest` for tests only. No LangChain, no FAISS, no Ollama SDK.
 - Each phase ends with **one runnable check**, then a commit to `main`. **Push only after the user says yes**: ask "push or not?" each time. This is a solo take-home and the graders read `main`'s history, so incremental commits on `main` are the point.
 - `documents/`, `Guide.md` and `questions.json` are read-only (enforced by a hook). If something seems to need a change to them, the code is wrong.
 - Mark a deliberate shortcut with a `# ponytail:` comment that names its limit.

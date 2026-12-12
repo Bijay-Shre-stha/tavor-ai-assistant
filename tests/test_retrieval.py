@@ -23,7 +23,7 @@ def test_every_document_is_chunked_with_its_language():
 def test_chunk_bodies_are_verbatim_from_their_document():
     for c in CHUNKS:
         body = c.text.split("\n\n", 1)[1]
-        assert body.strip() and body in TEXT[c.document], c.chunk_id
+        assert body.strip() and body in TEXT[c.document], c.section
 
 
 def test_every_table_stays_whole_with_its_header():
@@ -75,7 +75,7 @@ CASES = [
 @pytest.mark.parametrize("question,document,fact", CASES)
 def test_answer_chunk_reaches_the_candidates(store, question, document, fact):
     hits = store.search(question, settings.top_k_per_language)
-    assert any(c.document == document and fact in c.text for c, _ in hits), [c.chunk_id for c, _ in hits]
+    assert any(c.document == document and fact in c.text for c, _ in hits), [c.section for c, _ in hits]
 
 
 def test_same_language_question_ranks_its_document_first(store):

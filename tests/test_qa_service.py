@@ -4,7 +4,7 @@ from app.ingestion.chunker import Chunk
 from app.services.qa_service import LLMReply, LLMUnavailable, QAService
 
 HEBREW_Q = "כמה עולה להחליף אבזם בתרמיל?"
-CHUNK = Chunk("c1", "he_03_repair_lab.md", "he", "Repair", "החלפת אבזם: 30 ₪")
+CHUNK = Chunk("he_03_repair_lab.md", "he", "Repair", "החלפת אבזם: 30 ₪")
 
 
 class FakeStore:

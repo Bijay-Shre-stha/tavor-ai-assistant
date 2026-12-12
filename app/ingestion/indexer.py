@@ -19,10 +19,10 @@ def build_index(documents_dir: Path, storage_dir: Path, model_name: str) -> int:
     vectors = embed([c.text for c in chunks], "passage", model_name)
 
     storage_dir.mkdir(parents=True, exist_ok=True)
-    meta = {"embedding_model": model_name, "count": len(chunks), "chunks": [asdict(c) for c in chunks]}
+    meta = {"embedding_model": model_name, "chunks": [asdict(c) for c in chunks]}
 
     # Write to temp files, then rename. A crash mid-build never leaves a half-written file under
-    # the real name, and the stored count lets the loader reject a vectors/chunks pair that don't match.
+    # the real name, and the loader rejects a vectors/chunks pair whose row counts differ.
     tmp_vectors, tmp_chunks = storage_dir / "vectors.tmp.npy", storage_dir / "chunks.tmp.json"
     np.save(tmp_vectors, vectors)
     tmp_chunks.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
