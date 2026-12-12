@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A take-home task, "Ask the Documents", for Matat. Its deadline is **15 Dec 2026, 11:59 PM Nepal time**. Build a FastAPI RAG service that answers customer questions in English or Hebrew, using only the 12 Markdown help-centre docs in `documents/` (6 `en_*`, 6 `he_*`; the Hebrew docs are **not** translations of the English ones). The full brief is in `Guide.md` and the design is in `docs/architecture.md`. Read both before making non-trivial changes. `Guide.md` and `questions.json` are gitignored. `documents/` is committed, because the Docker build needs it.
 
-**Current state:** Phases 0–5 done, and Docker (Phase 8) is built: `/ask` answers with Ollama `qwen3:4b`. rag-check scores **18/18** (run 9). Every rag-check run, and what each failure taught, is logged in `docs/results.md`; add a row for each new run. Next: Phase 6 (API tests), Phase 7 (calibrate `SIMILARITY_THRESHOLD`, still 0.0 = disabled), Phase 9 (README). Progress is tracked in `docs/plan.md`. Local venv: `.venv` (CPU torch). There are 22 tests: `.venv/Scripts/python -m pytest`.
+**Current state:** Phases 0–6 done, and Docker (Phase 8) is built: `/ask` answers with Ollama `qwen3:4b`. rag-check scores **18/18** (run 9). Every rag-check run, and what each failure taught, is logged in `docs/results.md`; add a row for each new run. Next: Phase 7 (calibrate `SIMILARITY_THRESHOLD`, still 0.0 = disabled), Phase 9 (README). Progress is tracked in `docs/plan.md`. Local venv: `.venv` (CPU torch). There are 27 tests: `.venv/Scripts/python -m pytest`.
 
 ## Commands
 
