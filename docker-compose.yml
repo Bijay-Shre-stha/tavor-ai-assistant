@@ -12,10 +12,11 @@ services:
     environment:
       OLLAMA_NUM_PARALLEL: 1          # one request at a time: no KV cache reserved for parallel slots
       OLLAMA_MAX_LOADED_MODELS: 1
+      OLLAMA_KEEP_ALIVE: -1           # keep the model in memory: the default unloads it after 5 idle minutes
     # Caps so the stack can't take the whole machine. qwen3:4b needs ~3.5 GB (2.5 GB weights + cache).
-    # Fewer CPUs = slower answers: raise OLLAMA_CPUS (and OLLAMA_TIMEOUT) if requests time out.
+    # OLLAMA_CPUS=0 (default) = no CPU cap. A 4-of-8-core cap made rag-check 18 questions average 59 s instead of 41 s.
     mem_limit: ${OLLAMA_MEMORY:-4g}
-    cpus: ${OLLAMA_CPUS:-4}
+    cpus: ${OLLAMA_CPUS:-0}
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 5s

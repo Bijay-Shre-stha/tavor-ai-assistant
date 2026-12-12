@@ -27,6 +27,9 @@ def _check_ollama() -> None:
         names = {m["name"] for m in tags.get("models", [])}
         if settings.ollama_model not in names and f"{settings.ollama_model}:latest" not in names:
             log.warning("Ollama model %s is not pulled. Run: ollama pull %s", settings.ollama_model, settings.ollama_model)
+            return
+        # A request with no prompt loads the model into memory, so the first question doesn't wait for it.
+        httpx.post(f"{settings.ollama_host}/api/generate", json={"model": settings.ollama_model}, timeout=settings.ollama_timeout)
     except (httpx.HTTPError, ValueError):
         log.warning("Ollama is not reachable at %s. /ask will return 503 until it is.", settings.ollama_host)
 

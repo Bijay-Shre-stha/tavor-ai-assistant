@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     ollama_host: str = "http://localhost:11434"
     ollama_model: str = "qwen3:4b"
-    ollama_timeout: float = 300.0  # per LLM call. Under the Docker CPU cap a whole answer (two calls) took 61-129 s; queued requests wait longer
+    ollama_timeout: float = 300.0  # per LLM call. A whole answer (two calls) takes 31-55 s on 8 cores; queued requests wait longer
 
     embedding_model: str = "intfloat/multilingual-e5-small"
     documents_dir: Path = Path("documents")

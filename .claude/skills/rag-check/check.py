@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -85,17 +86,19 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
 
     cases = [c for c in load_cases(a.only) if not a.id or c["id"] == a.id]
-    hard_fail = 0
+    hard_fail, times = 0, []
     for c in cases:
+        start = time.perf_counter()
         try:
             resp = ask(a.url, c["question"])
             fails = grade(c, resp)
         except Exception as e:  # connection refused, 500, bad JSON
             resp, fails = {}, [f"request failed: {e}"]
+        times.append(time.perf_counter() - start)
         hard = [f for f in fails if not f.startswith("WARN")]
         hard_fail += bool(hard)
         mark = "FAIL" if hard else ("warn" if fails else "ok")
-        print(f"[{mark:4}] {c['id']:4} {c['language']} {c['question']}")
+        print(f"[{mark:4}] {c['id']:4} {c['language']} {times[-1]:5.0f}s {c['question']}")
         print(f"        answer: {resp.get('answer', '-')!r}")
         if c.get("expected_answer"):
             print(f"        expect: {c['expected_answer']!r}")
@@ -103,6 +106,7 @@ def main():
         for f in fails:
             print(f"        - {f}")
     print(f"\n{len(cases) - hard_fail}/{len(cases)} passed")
+    print(f"latency: min {min(times):.0f}s, mean {sum(times) / len(times):.0f}s, max {max(times):.0f}s")
     sys.exit(1 if hard_fail else 0)
 
 

@@ -18,6 +18,7 @@ unanswerable). Stack: Docker on a CPU-only laptop, `intfloat/multilingual-e5-sma
 | 8 | qwen3:4b | prompt rule: copy figures exactly from the passage you cite | 17/18 | not timed |
 | 9 | qwen3:4b | evidence check: second call compares what the question asks with what the passage is about | **18/18** | not timed |
 | 10 | qwen3:4b | `SIMILARITY_THRESHOLD=0.78` (was 0.0, off); p12 now abstains at the floor, no LLM call | **18/18** | not timed |
+| 11 | qwen3:4b | no CPU cap on Ollama (was 4 of 8 cores), model kept loaded; capped rerun for comparison: 18/18, mean 59 s | **18/18** | mean 41 s (31–55 s) |
 
 ¹ Run 5 reported 14/18: p6, p7 and p8 failed with a timeout and dropped connections while Docker itself
 stopped responding. Rerun one at a time, p7 and p8 pass and p6 fails as before (an abstention, below).

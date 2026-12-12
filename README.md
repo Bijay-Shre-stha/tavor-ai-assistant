@@ -34,7 +34,7 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8000/ask -ContentType "appl
 ```
 
 Or try questions from the browser on any OS, at http://localhost:8000/docs (**POST /ask** → *Try it out*).
-An answer takes one to two minutes on a CPU (see Results).
+An answer takes about 30 to 60 seconds on a CPU (see Results).
 
 **Without Docker.** You need Python 3.10+ and [Ollama](https://ollama.com) running:
 
@@ -115,11 +115,12 @@ laptop, `SIMILARITY_THRESHOLD=0.78`). Answers are copied from the actual respons
 languages, and unanswerable ones) with `python .claude/skills/rag-check/check.py`: all 18 pass. The
 score went from 0/18 to 18/18 over ten runs, logged in `docs/results.md`.
 
-Latency on my laptop (CPU only, Docker with the default limits: Ollama gets 4 CPUs and 4 GB): **61–129 s
-per answered question** (q1–q5, about 100 s on average), because an answer needs two LLM calls. A
-question the documents can't answer stops after one call: q6 took 19 s. Ollama handles one request at a
-time, so parallel requests queue. For faster answers, raise `OLLAMA_CPUS` in `.env` (`OLLAMA_TIMEOUT`,
-300 s per LLM call by default, covers the capped speed); without the CPU cap, earlier runs took about 33–49 s per question.
+Latency on my laptop (8 cores, CPU only, Docker with the default limits: no CPU cap, 4 GB for Ollama),
+timed over all 18 rag-check questions: **31–55 s per question, 41 s on average**, because an answered
+question needs two LLM calls. A question below the similarity floor returns in about 1 s. Capping Ollama
+at 4 CPUs (`OLLAMA_CPUS=4`) made the same run average 59 s (45–74 s). The model is loaded when the API
+starts and stays in memory, so the first question doesn't wait for it. Ollama handles one request at a
+time, so parallel requests queue.
 
 ## Decision log
 
