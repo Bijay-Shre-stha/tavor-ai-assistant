@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A take-home task, "Ask the Documents", for Matat. Its deadline is **15 Dec 2026, 11:59 PM Nepal time**. Build a FastAPI RAG service that answers customer questions in English or Hebrew, using only the 12 Markdown help-centre docs in `documents/` (6 `en_*`, 6 `he_*`; the Hebrew docs are **not** translations of the English ones). The full brief is in `Guide.md` and the design is in `docs/architecture.md`. Read both before making non-trivial changes. `Guide.md` and `questions.json` are gitignored. `documents/` is committed, because the Docker build needs it.
 
-**Current state:** Phases 0–6 done, and Docker (Phase 8) is built: `/ask` answers with Ollama `qwen3:4b`. rag-check scores **18/18** (run 9). Every rag-check run, and what each failure taught, is logged in `docs/results.md`; add a row for each new run. Next: Phase 7 (calibrate `SIMILARITY_THRESHOLD`, still 0.0 = disabled), Phase 9 (README). Progress is tracked in `docs/plan.md`. Local venv: `.venv` (CPU torch). There are 27 tests: `.venv/Scripts/python -m pytest`.
+**Current state:** Phases 0–6 done, and Docker (Phase 8) is built: `/ask` answers with Ollama `qwen3:4b`. rag-check scores **18/18** (run 10, with the similarity floor on). Every rag-check run, and what each failure taught, is logged in `docs/results.md`; add a row for each new run. Phase 7 is done: `SIMILARITY_THRESHOLD=0.78`, from `scripts/calibrate_threshold.py`. Next: Phase 9 (README). Progress is tracked in `docs/plan.md`. Local venv: `.venv` (CPU torch). There are 27 tests: `.venv/Scripts/python -m pytest`.
 
 ## Commands
 
@@ -15,6 +15,7 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU-only 
 pip install -r requirements.txt
 ollama pull qwen3:4b                    # local LLM (non-Docker path)
 python scripts/build_index.py          # writes storage/vectors.npy + storage/chunks.json
+python scripts/calibrate_threshold.py  # top retrieval scores -> SIMILARITY_THRESHOLD (no Ollama)
 uvicorn app.main:app --reload
 pytest                                 # all tests
 pytest tests/test_retrieval.py::test_name   # single test
@@ -23,7 +24,7 @@ python .claude/skills/rag-check/check.py    # end-to-end check against the runni
 docker compose up --build              # full stack: ollama + model pull + api on :8000
 ```
 
-The `Makefile` wraps each of these (`make help` lists them: install, model, index, run, test, check, up, down, logs). Keep every target a one-line alias for a plain command, with no shell-specific syntax (it runs under Windows `cmd` and `sh`). The README must not require `make`.
+The `Makefile` wraps each of these (`make help` lists them: install, model, index, calibrate, run, test, check, up, down, logs). Keep every target a one-line alias for a plain command, with no shell-specific syntax (it runs under Windows `cmd` and `sh`). The README must not require `make`.
 
 ## API contract (fixed: graders test it with a script)
 

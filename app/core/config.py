@@ -19,8 +19,10 @@ class Settings(BaseSettings):
 
     # Candidates taken from EACH language (en, he) before the LLM sees them: 4 -> 8 passages.
     top_k_per_language: int = 4
-    # Off-topic floor on the top retrieval score. 0.0 = disabled until calibrated (plan Phase 7).
-    similarity_threshold: float = 0.0
+    # Off-topic floor on the top retrieval score: below it, abstain without calling the LLM.
+    # Calibrated with scripts/calibrate_threshold.py: lowest answerable 0.806, so 0.78 never blocks one
+    # (docs/results.md "Similarity floor"). Permissive on purpose: the LLM still judges everything above it.
+    similarity_threshold: float = 0.78
 
 
 settings = Settings()

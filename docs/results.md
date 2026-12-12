@@ -17,6 +17,7 @@ unanswerable). Stack: Docker on a CPU-only laptop, `intfloat/multilingual-e5-sma
 | 7 | qwen3:4b | two invented few-shot examples (rejected) | 15/18 ² | ~49 s |
 | 8 | qwen3:4b | prompt rule: copy figures exactly from the passage you cite | 17/18 | not timed |
 | 9 | qwen3:4b | evidence check: second call compares what the question asks with what the passage is about | **18/18** | not timed |
+| 10 | qwen3:4b | `SIMILARITY_THRESHOLD=0.78` (was 0.0, off); p12 now abstains at the floor, no LLM call | **18/18** | not timed |
 
 ¹ Run 5 reported 14/18: p6, p7 and p8 failed with a timeout and dropped connections while Docker itself
 stopped responding. Rerun one at a time, p7 and p8 pass and p6 fails as before (an abstention, below).
@@ -98,3 +99,25 @@ q1–q6 were checked by hand against their expected answers. Cost: one more shor
 
 None on the 18 questions. Ollama crashed twice during the separate p11 experiments, when a second copy
 of the embedding model was loaded next to the running API: memory is tight with `qwen3:4b`.
+
+## Similarity floor (Phase 7, 2026-12-12)
+
+`python scripts/calibrate_threshold.py` takes the top retrieval score (e5-small, per-language search)
+for 37 answerable questions (the samples, the probes and 23 paraphrases written from the document
+headings, in English, Hebrew and both directions across languages) and 16 off-topic ones (8 English,
+8 Hebrew, including "hello" and keyboard mash).
+
+| Group | n | Min | Max |
+|---|---|---|---|
+| Answerable | 37 | 0.806 | 0.935 |
+| Near-miss (on topic, fact missing) | 4 | 0.767 | 0.885 |
+| Off-topic | 16 | 0.731 | 0.815 |
+
+The ranges overlap: "hello" (0.815) and "Explain quantum entanglement" (0.814) score above the lowest
+answerable question, "How do I sign up for the navigation workshop?" (0.806). So the floor can't decide
+answerability; it is only a cheap filter in front of the LLM. **`SIMILARITY_THRESHOLD=0.78`**: 0.025 below
+the lowest answerable score, so it blocks none of the 37, and it stops 8 of the 16 off-topic questions
+(and the Mitzpe Ramon weather probe, 0.767) without an LLM call. Everything above the floor still goes
+through the LLM and the checks in code. 0.80 would block 4 more off-topic questions but leave only 0.006 of
+headroom; a hidden answerable question just under the floor would lose a correct answer to save one LLM call.
+rag-check with the floor on (run 10): 18/18, q1–q6 checked by reading against their expected answers.

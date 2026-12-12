@@ -9,6 +9,13 @@ services:
       - "11434:11434"
     volumes:
       - ollama_models:/root/.ollama   # models survive restarts; pulled once
+    environment:
+      OLLAMA_NUM_PARALLEL: 1          # one request at a time: no KV cache reserved for parallel slots
+      OLLAMA_MAX_LOADED_MODELS: 1
+    # Caps so the stack can't take the whole machine. qwen3:4b needs ~3.5 GB (2.5 GB weights + cache).
+    # Fewer CPUs = slower answers: raise OLLAMA_CPUS (and OLLAMA_TIMEOUT) if requests time out.
+    mem_limit: ${OLLAMA_MEMORY:-4g}
+    cpus: ${OLLAMA_CPUS:-4}
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 5s
@@ -39,6 +46,9 @@ services:
       OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-120}
       TOP_K_PER_LANGUAGE: ${TOP_K_PER_LANGUAGE:-4}
       SIMILARITY_THRESHOLD: ${SIMILARITY_THRESHOLD:-}
+      OMP_NUM_THREADS: ${API_CPUS:-2}   # torch would otherwise start one thread per host core
+    mem_limit: ${API_MEMORY:-1536m}     # torch + e5-small + index
+    cpus: ${API_CPUS:-2}
     depends_on:
       ollama-pull:
         condition: service_completed_successfully

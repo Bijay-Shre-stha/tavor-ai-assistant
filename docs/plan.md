@@ -20,7 +20,7 @@ The design is in `docs/architecture.md` and the brief is in `Guide.md`. **Deadli
 - [x] **Phase 4 — Retrieval tests (decides the cross-language fallback)**: per-language top-4 search with e5-small
 - [x] **Phase 5 — Answer service (Ollama)**: qwen3:4b, answer-first JSON, language and grounding checks; evidence check (second LLM call); rag-check 18/18 after run 9 (docs/results.md)
 - [x] **Phase 6 — API tests**: contract fields, ≤5 sources, 422, abstention, floor skips LLM, 503, Hebrew; fake LLM, no Ollama needed
-- [ ] **Phase 7 — Calibrate and evaluate**: model chosen (qwen3:4b over 1.7b, by rag-check); `SIMILARITY_THRESHOLD` still to calibrate
+- [x] **Phase 7 — Calibrate and evaluate**: model chosen (qwen3:4b over 1.7b, by rag-check); `SIMILARITY_THRESHOLD=0.78` calibrated (docs/results.md), rag-check 18/18
 - [x] **Phase 8 — Docker (stretch item)**: built, with the model cached in its own layer and HF offline. Still to do: the fresh-clone check
 - [ ] **Phase 9 — README and submission**
 

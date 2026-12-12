@@ -5,12 +5,13 @@
 export
 OLLAMA_MODEL ?= qwen3:4b
 
-.PHONY: help install model index run test check up down logs
+.PHONY: help install model index calibrate run test check up down logs
 
 help:
 	@echo make install  - CPU-only torch + requirements.txt
 	@echo make model    - ollama pull $(OLLAMA_MODEL)
 	@echo make index    - build storage/ from documents/
+	@echo make calibrate - top retrieval scores, suggested SIMILARITY_THRESHOLD
 	@echo make run      - start the API on :8000, auto-reload
 	@echo make test     - pytest
 	@echo make check    - rag-check against the running API
@@ -27,6 +28,9 @@ model:
 
 index:
 	python scripts/build_index.py
+
+calibrate:
+	python scripts/calibrate_threshold.py
 
 run:
 	python -m uvicorn app.main:app --reload

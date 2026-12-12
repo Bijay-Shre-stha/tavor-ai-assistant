@@ -362,10 +362,10 @@ EMBEDDING_MODEL=intfloat/multilingual-e5-small
 DOCUMENTS_DIR=documents
 STORAGE_DIR=storage
 TOP_K_PER_LANGUAGE=4
-SIMILARITY_THRESHOLD=
+SIMILARITY_THRESHOLD=0.78
 ```
 
-`SIMILARITY_THRESHOLD` stays blank until it has been calibrated:
+`SIMILARITY_THRESHOLD` was calibrated with `scripts/calibrate_threshold.py` (numbers in `docs/results.md`, "Similarity floor"):
 
 1. Run all answerable questions, both the samples and extra paraphrases in each language, and record the top retrieval score for each.
 2. Run clearly off-topic questions and record their top scores.
@@ -478,7 +478,7 @@ Get retrieval and abstention right locally (steps 1–7) before Docker. Docker p
 - [ ] Unanswerable questions (q6 and the probes) return `answerable: false` with `sources: []`.
 - [ ] LLM failures (Ollama down, model missing, timeout, bad JSON) return 503 and never an invented answer.
 - [ ] `docker compose up --build` from a fresh clone gives a working `/ask` (the API waits for the model pull).
-- [ ] `SIMILARITY_THRESHOLD` is calibrated and documented.
+- [x] `SIMILARITY_THRESHOLD` is calibrated and documented.
 - [ ] `rag-check` has been run on the samples and the probes; the README Results table uses real outputs.
 - [ ] No secrets in git; `.env.example` lists the names only.
 - [ ] The README has Setup (five commands or fewer), Design, Results, Decision log (in the candidate's own words), Limitations and Time spent.
