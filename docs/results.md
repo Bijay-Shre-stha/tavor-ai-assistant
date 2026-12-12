@@ -122,3 +122,37 @@ the lowest answerable score, so it blocks none of the 37, and it stops 8 of the 
 through the LLM and the checks in code. 0.80 would block 4 more off-topic questions but leave only 0.006 of
 headroom; a hidden answerable question just under the floor would lose a correct answer to save one LLM call.
 rag-check with the floor on (run 10): 18/18, q1–q6 checked by reading against their expected answers.
+
+## Latency: CPU cap on Ollama (run 11, 2026-12-12)
+
+Same stack, same 18 questions, timed by rag-check (`/ask` round trip). Laptop with 8 cores; Ollama
+limited to 4 GB in both runs, model loaded before the first question. Before: `OLLAMA_CPUS=4` (the old
+default). After: no CPU cap (`OLLAMA_CPUS=0`, the new default). Both runs: 18/18.
+
+| Question | Before (4-CPU cap) | After (no cap) | Result |
+|---|---|---|---|
+| q1 | 73 s | 21 s ¹ | ✅ |
+| q2 | 52 s | 49 s | ✅ |
+| q3 (he) | 60 s | 48 s | ✅ |
+| q4 (he) | 67 s | 52 s | ✅ |
+| q5 (EN question, HE doc) | 74 s | 52 s | ✅ |
+| q6 (not in the documents) | 67 s | 49 s | ✅ abstains |
+| p1 | 59 s | 49 s | ✅ |
+| p2 | 60 s | 43 s | ✅ |
+| p3 | 53 s | 37 s | ✅ |
+| p4 | 63 s | 40 s | ✅ |
+| p5 | 68 s | 49 s | ✅ |
+| p6 | 66 s | 43 s | ✅ |
+| p7 (he) | 69 s | 51 s | ✅ |
+| p8 (he) | 68 s | 55 s | ✅ |
+| p9 (he) | 51 s | 35 s | ✅ |
+| p10 (not in the documents) | 45 s | 31 s | ✅ abstains |
+| p11 (not in the documents) | 64 s | 38 s | ✅ abstains |
+| p12 (off-topic) | 0 s | 1 s | ✅ abstains at the floor, no LLM call |
+| **Mean** | **59 s** | **41 s** | |
+
+¹ Flattered: the same q1 prompt had just been sent, so Ollama reused its prompt cache. Expect ~45–50 s.
+
+About 1.4× faster. A single q1 timing before this (139 s capped, 53 s uncapped) suggested 2.6×; the full
+run shows that one capped call was slowed by something else. Per answered question, the answer call takes
+~30–40 s and the evidence check ~10–15 s uncapped.
