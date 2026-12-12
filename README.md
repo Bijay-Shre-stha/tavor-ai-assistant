@@ -125,42 +125,29 @@ time, so parallel requests queue. For faster answers, raise `OLLAMA_CPUS` in `.e
 
 ### Decisions
 
-1. **`qwen3:4b` instead of `qwen3:1.7b`.** I started with `qwen3:1.7b` because it is small and fast. It
-   scored 12/18 on my test set. It refused to answer when the question was in English and the answer was
-   in a Hebrew document (q5, p5), and it answered questions it should have declined (p10, p11). `qwen3:4b`
-   scored 15/18 with no other change. The price is a 2.5 GB download, at least 6 GB of Docker memory, and
-   slower answers. I chose correctness over speed.
-2. **NumPy instead of a vector database.** There are only 100 chunks. An exact dot product over them takes
-   microseconds, so FAISS or a vector database would have added a dependency and gained nothing. If the
-   document set grew to many thousands of chunks, I would switch.
-3. **A second LLM call to check the evidence.** p11 asks how much it costs to *buy* a sleeping bag. The
-   documents only list a *rental* price, and the model kept answering with it. Three simpler fixes I tried didn't change
-   that. So after an answer passes the checks in code, a short second call writes down what the question
-   asks and what the passage is about, then judges whether they match. That caught p11. It costs one more
-   call per answered question; questions the service abstains on skip it.
-4. **A permissive similarity threshold (0.78).** I hoped the retrieval score could separate answerable
-   from off-topic questions, but the ranges overlap: "hello" scored 0.815 and my lowest answerable question
-   scored 0.806. So the threshold only filters out obvious off-topic questions, and the LLM decides the
-   rest. I set it 0.025 below the lowest answerable score, because missing a real answer is worse than
-   spending one LLM call.
-5. **An error instead of a fake answer.** If Ollama is down, the model is missing, the call times out or
-   the reply isn't valid JSON, `/ask` returns HTTP 503. I didn't return `answerable: false` in those cases,
-   because "the LLM failed" is not the same as "the documents don't say".
+1. **A second LLM call that checks the evidence.** p11 asks how much it costs to *buy* a sleeping bag.
+   The documents only list a *rental* price, and the model kept answering with it. Three simpler fixes
+   didn't change that. So once an answer passes the checks in code, a short second call writes down what
+   the question asks and what the passage is about, then judges whether they match. Making the model state
+   both sides before it judges is what caught p11. It costs one more call per answered question;
+   questions the service abstains on skip it.
+2. **A similarity threshold that only filters, measured instead of guessed.** I hoped the retrieval score
+   could separate answerable from off-topic questions, so I measured it on 37 answerable and 16 off-topic
+   questions. The ranges overlap: "hello" scored 0.815, my lowest answerable question 0.806. So the
+   threshold (0.78) only skips the LLM for obvious off-topic questions, and the LLM decides the rest. I set
+   it below every answerable score, because missing a real answer is worse than spending one LLM call.
+3. **`qwen3:4b` instead of `qwen3:1.7b`, chosen by test score.** The 1.7b model scored 12/18 on my test
+   set: it refused when an English question's answer was in a Hebrew document (q5, p5) and answered
+   questions it should have declined (p10, p11). The 4b model scored 15/18 with no other change. It costs
+   a 2.5 GB download, 6 GB of Docker memory and slower answers; I chose correct answers over fast ones.
 
 ### What didn't work
 
-- **Translating wrong-language answers.** Sometimes the model answered a Hebrew question in English, so I
-  asked it to translate the answer. The translations were wrong: "replacing a backpack buckle costs 35
-  NIS" came back as Hebrew for something like "preparing a window for storage: 35 NIS". A wrong translation
-  is invented content, so I removed it. It also turned out that most "wrong-language" answers were bare
-  figures like `30 ₪`, which my language check mislabelled as English. I fixed the check instead.
-- **Few-shot examples in the prompt.** I added two invented examples, one answer across languages and one
-  "related but different" decline. The score stayed at 15/18, but the failures got worse: p9 answered the
-  refund window confidently with a number from another document. A confident wrong answer is the worst
-  outcome here, so I reverted it.
-- **A bigger embedding model.** I tried `multilingual-e5-base` instead of `e5-small`. Once I searched each
-  language separately, it found nothing that `e5-small` missed, and queries took twice as long. I kept
-  `e5-small`.
+**Translating wrong-language answers.** Some Hebrew questions came back "answered in English", so I asked
+the model to translate those answers. The translations were wrong: "replacing a backpack buckle costs 35
+NIS" came back as Hebrew for something like "preparing a window for storage: 35 NIS". A wrong translation
+is invented content, so I removed it. Then I found the real cause: most of those answers were bare figures
+like `30 ₪`, which my language check counted as English. Fixing the check fixed the failures.
 
 ## Limitations
 
