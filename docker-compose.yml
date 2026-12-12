@@ -43,7 +43,7 @@ services:
     environment:
       OLLAMA_HOST: http://ollama:11434   # the service name, not localhost
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
-      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-120}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-300}
       TOP_K_PER_LANGUAGE: ${TOP_K_PER_LANGUAGE:-4}
       SIMILARITY_THRESHOLD: ${SIMILARITY_THRESHOLD:-}
       OMP_NUM_THREADS: ${API_CPUS:-2}   # torch would otherwise start one thread per host core

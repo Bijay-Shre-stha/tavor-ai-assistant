@@ -27,8 +27,14 @@ The first start downloads the LLM (`qwen3:4b`, ~2.5 GB) once. The API is ready w
 curl -X POST http://localhost:8000/ask -H "Content-Type: application/json" -d '{"question": "How much does standard delivery cost?"}'
 ```
 
-On Windows PowerShell, type `curl.exe` rather than `curl`. You can also try questions from the browser
-at http://localhost:8000/docs.
+On Windows PowerShell, use this instead (its `curl` is a different command and mangles the JSON quotes):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/ask -ContentType "application/json" -Body '{"question": "How much does standard delivery cost?"}'
+```
+
+Or try questions from the browser on any OS, at http://localhost:8000/docs (**POST /ask** → *Try it out*).
+An answer takes one to two minutes on a CPU (see Results).
 
 **Without Docker.** You need Python 3.10+ and [Ollama](https://ollama.com) running:
 
@@ -112,8 +118,8 @@ score went from 0/18 to 18/18 over ten runs, logged in `docs/results.md`.
 Latency on my laptop (CPU only, Docker with the default limits: Ollama gets 4 CPUs and 4 GB): **61–129 s
 per answered question** (q1–q5, about 100 s on average), because an answer needs two LLM calls. A
 question the documents can't answer stops after one call: q6 took 19 s. Ollama handles one request at a
-time, so parallel requests queue. For faster answers, raise `OLLAMA_CPUS` in `.env` (and `OLLAMA_TIMEOUT`
-if requests time out); without the CPU cap, earlier runs took about 33–49 s per question.
+time, so parallel requests queue. For faster answers, raise `OLLAMA_CPUS` in `.env` (`OLLAMA_TIMEOUT`,
+300 s per LLM call by default, covers the capped speed); without the CPU cap, earlier runs took about 33–49 s per question.
 
 ## Decision log
 

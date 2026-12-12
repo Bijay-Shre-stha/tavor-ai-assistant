@@ -131,7 +131,7 @@ The model has to do three things on a laptop CPU: read Hebrew passages, answer i
 
 Keep `OLLAMA_MODEL` configurable and never hardcode it. The model must be downloaded once (`ollama pull <model>`); that step belongs in the README setup commands.
 
-Settings for reproducible, grounded answers: `temperature: 0`, `stream: false`, and a timeout (`OLLAMA_TIMEOUT`, default 120 s), because the first call also loads the model into RAM.
+Settings for reproducible, grounded answers: `temperature: 0`, `stream: false`, and a timeout (`OLLAMA_TIMEOUT`, default 300 s per call), because the first call also loads the model into RAM.
 
 ## 5. Repository structure
 
@@ -357,7 +357,7 @@ Keep these names and types exactly: the graders test every submission with the s
 ```dotenv
 OLLAMA_HOST=http://localhost:11434
 OLLAMA_MODEL=qwen3:4b
-OLLAMA_TIMEOUT=120
+OLLAMA_TIMEOUT=300
 EMBEDDING_MODEL=intfloat/multilingual-e5-small
 DOCUMENTS_DIR=documents
 STORAGE_DIR=storage

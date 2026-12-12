@@ -61,7 +61,7 @@ def grade(case, resp):
 def ask(url, question):
     req = urllib.request.Request(url, json.dumps({"question": question}).encode(),
                                  {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
+    with urllib.request.urlopen(req, timeout=660) as r:
         return json.load(r)
 
 
